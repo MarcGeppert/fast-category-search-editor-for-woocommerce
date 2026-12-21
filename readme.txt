@@ -2,9 +2,9 @@
 Contributors: geppert
 Tags: woocommerce, categories, performance, admin, search
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,11 +27,15 @@ Developed by Marc Geppert at [Webdesign Geppert](https://webdesign-geppert.de/).
 
 == Installation ==
 
-1. Upload the `wdg-fast-category-search` folder to `/wp-content/plugins/` or install directly via **Plugins → Add New**.
+1. Upload the `fast-category-search-editor-for-woocommerce` folder to `/wp-content/plugins/` or install directly via **Plugins → Add New**.
 2. Activate the plugin (requires WooCommerce).
 3. Open **Products → Categories** or edit any product — the fast AJAX search picker is active immediately with zero configuration required.
 
 == Frequently Asked Questions ==
+
+= How do I replace an older GitHub build? =
+Version 1.2.2 uses the WordPress.org folder `fast-category-search-editor-for-woocommerce`. Deactivate the older `wdg-fast-category-search` copy before activating this package. Do not activate both copies together. Product category assignments remain in WordPress.
+
 
 = Does this change my product categories or database structure? =
 No. It only optimizes the WP-Admin UI and queries. Deactivating the plugin immediately restores standard WordPress dropdowns and checklists.
@@ -43,6 +47,11 @@ This plugin optimizes the Classic Product Editor metabox and the standard WP-Adm
 Yes. Use the `wdg_fcs_taxonomy` filter to target another hierarchical taxonomy instead of `product_cat`.
 
 == Changelog ==
+
+= 1.2.2 =
+* Align the plugin slug and bundled translations with WordPress.org.
+* Verify compatibility with WordPress 7.2.
+
 
 = 1.2.1 =
 * Prepare WordPress.org submission metadata, correct the contributor account, include the GPL license, and tidy release documentation. Preserve the 1.2.0 feature fixes.

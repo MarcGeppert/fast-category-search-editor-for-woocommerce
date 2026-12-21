@@ -295,7 +295,7 @@ final class WDG_FCS_Parent_Search {
 		$current  = $is_bulk ? 0 : ( isset( $_GET['tag_ID'] ) ? absint( wp_unslash( $_GET['tag_ID'] ) ) : 0 );
 		$value    = $selected > 0 ? $selected : $none;
 
-		$none_label = __( '— No parent category —', 'wdg-fast-category-search' );
+		$none_label = __( '— No parent category —', 'fast-category-search-editor-for-woocommerce' );
 		$label      = $none_label;
 
 		if ( $selected > 0 ) {
@@ -304,14 +304,14 @@ final class WDG_FCS_Parent_Search {
 				$label = self::format_path_label( $rows );
 			} else {
 				/* translators: %d: category term ID */
-				$label = sprintf( __( 'Existing assignment #%d (path unavailable)', 'wdg-fast-category-search' ), $selected );
+				$label = sprintf( __( 'Existing assignment #%d (path unavailable)', 'fast-category-search-editor-for-woocommerce' ), $selected );
 			}
 		}
 
 		$selected_label = $selected > 0 ? $label . ' [#' . $selected . ']' : $none_label;
 
 		$out  = '<span class="wdg-fcs-parent-picker" data-current="' . esc_attr( (string) $current ) . '" data-bulk="' . ( $is_bulk ? '1' : '0' ) . '">';
-		$out .= '<select name="' . esc_attr( (string) $args['name'] ) . '" id="' . esc_attr( $field_id ) . '" class="wdg-fcs-parent-value" aria-label="' . esc_attr__( 'Parent Category', 'wdg-fast-category-search' ) . '">';
+		$out .= '<select name="' . esc_attr( (string) $args['name'] ) . '" id="' . esc_attr( $field_id ) . '" class="wdg-fcs-parent-value" aria-label="' . esc_attr__( 'Parent Category', 'fast-category-search-editor-for-woocommerce' ) . '">';
 		$out .= '<option value="' . esc_attr( (string) $none ) . '"' . selected( $value, $none, false ) . '>' . esc_html( $none_label ) . '</option>';
 		if ( $selected > 0 ) {
 			$out .= '<option value="' . esc_attr( (string) $selected ) . '" selected="selected">' . esc_html( $selected_label ) . '</option>';
@@ -319,13 +319,13 @@ final class WDG_FCS_Parent_Search {
 		$out .= '</select>';
 		$out .= '<button type="button" class="button wdg-fcs-parent-browse" aria-expanded="false">' . esc_html( $selected_label ) . ' ▾</button>';
 		$out .= '<span class="wdg-fcs-parent-search-row">';
-		$out .= '<input type="search" class="wdg-fcs-parent-query" role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search parent category', 'wdg-fast-category-search' ) . '" autocomplete="off" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio > Headphones', 'wdg-fast-category-search' ) . '" />';
-		$out .= '<button type="button" class="button wdg-fcs-parent-search">' . esc_html__( 'Search', 'wdg-fast-category-search' ) . '</button>';
+		$out .= '<input type="search" class="wdg-fcs-parent-query" role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search parent category', 'fast-category-search-editor-for-woocommerce' ) . '" autocomplete="off" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio > Headphones', 'fast-category-search-editor-for-woocommerce' ) . '" />';
+		$out .= '<button type="button" class="button wdg-fcs-parent-search">' . esc_html__( 'Search', 'fast-category-search-editor-for-woocommerce' ) . '</button>';
 		$out .= '</span>';
-		$out .= '<span class="wdg-fcs-parent-message" role="status" aria-live="polite">' . esc_html__( 'Current selection stays intact until you explicitly choose another category.', 'wdg-fast-category-search' ) . '</span>';
-		$out .= '<span class="wdg-fcs-parent-results" role="grid" aria-label="' . esc_attr__( 'Category search results', 'wdg-fast-category-search' ) . '"></span>';
-		$out .= '<button type="button" class="button wdg-fcs-parent-more" hidden>' . esc_html__( 'Load more matches', 'wdg-fast-category-search' ) . '</button>';
-		$out .= '<noscript>' . esc_html__( 'Enable JavaScript to search categories. Existing parent assignments remain preserved.', 'wdg-fast-category-search' ) . '</noscript>';
+		$out .= '<span class="wdg-fcs-parent-message" role="status" aria-live="polite">' . esc_html__( 'Current selection stays intact until you explicitly choose another category.', 'fast-category-search-editor-for-woocommerce' ) . '</span>';
+		$out .= '<span class="wdg-fcs-parent-results" role="grid" aria-label="' . esc_attr__( 'Category search results', 'fast-category-search-editor-for-woocommerce' ) . '"></span>';
+		$out .= '<button type="button" class="button wdg-fcs-parent-more" hidden>' . esc_html__( 'Load more matches', 'fast-category-search-editor-for-woocommerce' ) . '</button>';
+		$out .= '<noscript>' . esc_html__( 'Enable JavaScript to search categories. Existing parent assignments remain preserved.', 'fast-category-search-editor-for-woocommerce' ) . '</noscript>';
 		$out .= '</span>';
 
 		return $out;
@@ -358,15 +358,15 @@ final class WDG_FCS_Parent_Search {
 				'url'   => admin_url( 'admin-ajax.php' ),
 				'nonce' => wp_create_nonce( 'wdg_fcs_parent_search' ),
 				'i18n'  => array(
-					'minChars'       => __( 'Please enter at least two characters or a category ID.', 'wdg-fast-category-search' ),
-					'searching'      => __( 'Searching…', 'wdg-fast-category-search' ),
-					'failed'         => __( 'Search failed. Please reload the page and try again.', 'wdg-fast-category-search' ),
-					'aborted'        => __( 'Search was cancelled or timed out. Your current selection remains unchanged.', 'wdg-fast-category-search' ),
-					'subcategories'  => __( 'Subcategories ›', 'wdg-fast-category-search' ),
+					'minChars'       => __( 'Please enter at least two characters or a category ID.', 'fast-category-search-editor-for-woocommerce' ),
+					'searching'      => __( 'Searching…', 'fast-category-search-editor-for-woocommerce' ),
+					'failed'         => __( 'Search failed. Please reload the page and try again.', 'fast-category-search-editor-for-woocommerce' ),
+					'aborted'        => __( 'Search was cancelled or timed out. Your current selection remains unchanged.', 'fast-category-search-editor-for-woocommerce' ),
+					'subcategories'  => __( 'Subcategories ›', 'fast-category-search-editor-for-woocommerce' ),
 					/* translators: %s: category full path label */
-					'subcatsAria'    => __( 'Show subcategories of %s', 'wdg-fast-category-search' ),
-					'moreAvailable'  => __( 'More matches are available.', 'wdg-fast-category-search' ),
-					'selectedNotice' => __( 'Selected. Click Update / Save to apply this assignment.', 'wdg-fast-category-search' ),
+					'subcatsAria'    => __( 'Show subcategories of %s', 'fast-category-search-editor-for-woocommerce' ),
+					'moreAvailable'  => __( 'More matches are available.', 'fast-category-search-editor-for-woocommerce' ),
+					'selectedNotice' => __( 'Selected. Click Update / Save to apply this assignment.', 'fast-category-search-editor-for-woocommerce' ),
 				),
 			)
 		);
@@ -415,7 +415,7 @@ final class WDG_FCS_Parent_Search {
 			$wpdb->last_error = '';
 			$terms = get_terms( $args );
 			if ( ! empty( $wpdb->last_error ) || ( ! is_array( $terms ) && ! is_wp_error( $terms ) ) ) {
-				return new WP_Error( 'wdg_fcs_query_failed', __( 'Search failed. Please reload the page and try again.', 'wdg-fast-category-search' ) );
+				return new WP_Error( 'wdg_fcs_query_failed', __( 'Search failed. Please reload the page and try again.', 'fast-category-search-editor-for-woocommerce' ) );
 			}
 			return $terms;
 		} finally {
@@ -519,7 +519,7 @@ final class WDG_FCS_Parent_Search {
 		$offset = max( 0, min( 100000, (int) $offset ) );
 
 		if ( self::str_len( $text ) > 250 ) {
-			return new WP_Error( 'length', __( 'Please shorten your search query to 250 characters or fewer.', 'wdg-fast-category-search' ) );
+			return new WP_Error( 'length', __( 'Please shorten your search query to 250 characters or fewer.', 'fast-category-search-editor-for-woocommerce' ) );
 		}
 
 		$parts          = self::parse_search_parts( $text );
@@ -530,7 +530,7 @@ final class WDG_FCS_Parent_Search {
 			return array(
 				'results' => array(),
 				'next'    => null,
-				'message' => __( 'Please enter at least two characters or a category ID.', 'wdg-fast-category-search' ),
+				'message' => __( 'Please enter at least two characters or a category ID.', 'fast-category-search-editor-for-woocommerce' ),
 			);
 		}
 
@@ -570,8 +570,8 @@ final class WDG_FCS_Parent_Search {
 				'results' => $results,
 				'next'    => null,
 				'message' => ! empty( $results )
-					? __( 'Select a match; changes are saved only when you click Update.', 'wdg-fast-category-search' )
-					: __( 'No matching categories found in this range.', 'wdg-fast-category-search' ),
+					? __( 'Select a match; changes are saved only when you click Update.', 'fast-category-search-editor-for-woocommerce' )
+					: __( 'No matching categories found in this range.', 'fast-category-search-editor-for-woocommerce' ),
 			);
 		}
 
@@ -659,8 +659,8 @@ final class WDG_FCS_Parent_Search {
 			'results' => $results,
 			'next'    => ( $has_more && $current_offset < 100000 ) ? $current_offset : null,
 			'message' => ! empty( $results )
-				? __( 'Select a match; changes are saved only when you click Update.', 'wdg-fast-category-search' )
-				: __( 'No matching categories found in this range.', 'wdg-fast-category-search' ),
+				? __( 'Select a match; changes are saved only when you click Update.', 'fast-category-search-editor-for-woocommerce' )
+				: __( 'No matching categories found in this range.', 'fast-category-search-editor-for-woocommerce' ),
 		);
 	}
 
@@ -679,7 +679,7 @@ final class WDG_FCS_Parent_Search {
 
 		$rows = $anchor ? self::get_lineage( $anchor ) : array();
 		if ( $anchor && ! $rows ) {
-			return new WP_Error( 'missing', __( 'This category no longer exists. Please search again.', 'wdg-fast-category-search' ) );
+			return new WP_Error( 'missing', __( 'This category no longer exists. Please search again.', 'fast-category-search-editor-for-woocommerce' ) );
 		}
 
 		$parent = $children ? $anchor : ( $anchor ? (int) end( $rows )['parent'] : 0 );
@@ -722,7 +722,7 @@ final class WDG_FCS_Parent_Search {
 				$result[]                 = array(
 					'id'    => (int) $row['id'],
 					'text'  => self::format_path_label( $path ) . ' [#' . $row['id'] . ']',
-					'group' => __( 'Path', 'wdg-fast-category-search' ),
+					'group' => __( 'Path', 'fast-category-search-editor-for-woocommerce' ),
 				);
 			}
 		}
@@ -759,15 +759,15 @@ final class WDG_FCS_Parent_Search {
 				'id'    => (int) $term->term_id,
 				'text'  => self::format_path_label( $path ) . ' [#' . $term->term_id . ']',
 				'group' => $children
-					? __( 'Subcategories', 'wdg-fast-category-search' )
-					: __( 'Same level', 'wdg-fast-category-search' ),
+					? __( 'Subcategories', 'fast-category-search-editor-for-woocommerce' )
+					: __( 'Same level', 'fast-category-search-editor-for-woocommerce' ),
 			);
 		}
 
 		return array(
 			'results' => $result,
 			'next'    => count( $terms ) > $scanned ? $offset + $scanned : null,
-			'message' => __( 'Path and categories at this level. Selection only changes when you click a category name.', 'wdg-fast-category-search' ),
+			'message' => __( 'Path and categories at this level. Selection only changes when you click a category name.', 'fast-category-search-editor-for-woocommerce' ),
 		);
 	}
 
@@ -776,13 +776,13 @@ final class WDG_FCS_Parent_Search {
 	 */
 	public static function ajax_handler() {
 		if ( ! self::is_allowed() ) {
-			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'wdg-fast-category-search' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'fast-category-search-editor-for-woocommerce' ) ), 403 );
 		}
 		check_ajax_referer( 'wdg_fcs_parent_search', 'nonce' );
 
 		$raw_q = isset( $_POST['q'] ) ? wp_unslash( $_POST['q'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated & sanitized immediately below.
 		if ( ! is_string( $raw_q ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid search query.', 'wdg-fast-category-search' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Invalid search query.', 'fast-category-search-editor-for-woocommerce' ) ), 400 );
 		}
 
 		$raw_exclude = isset( $_POST['exclude'] ) ? (array) wp_unslash( $_POST['exclude'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Mapped through absint immediately below.

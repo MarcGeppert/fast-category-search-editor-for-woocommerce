@@ -1,5 +1,11 @@
 # Fast Category Search & Editor — Changelog
 
+## 1.2.2 — WordPress.org slug alignment
+
+- Align the plugin folder, main file, text domain and bundled translation filenames with the WordPress.org-generated slug `fast-category-search-editor-for-woocommerce`.
+- Rename the GitHub repository to match the WordPress.org slug while preserving its history and internal plugin hooks; verify WordPress 7.2 compatibility.
+
+
 ## 1.2.1 — WordPress.org submission preparation
 
 Prepare WordPress.org submission metadata, correct the contributor account, include the GPL license, and tidy release documentation. Preserve the 1.2.0 feature fixes.

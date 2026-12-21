@@ -1,6 +1,6 @@
 # Fast Category Search & Editor for WooCommerce
 
-**Version 1.2.0 · Webdesign Geppert**
+**Version 1.2.2 · Webdesign Geppert**
 
 ## What is this plugin?
 
@@ -48,8 +48,12 @@ The saved-path table reflects the native primary-parent hierarchy. It does not e
 
 ## Release and support
 
-Version 1.2.1 is based on the 1.2.0 feature release, with WordPress.org submission preparation.
+Version 1.2.2 aligns the plugin folder and translations with the WordPress.org submission slug. It passed 27 targeted compatibility checks on WordPress 7.2 and WooCommerce 11.2.0, plus Plugin Check static checks for that exact slug.
 
-[Report an issue](https://github.com/MarcGeppert/wdg-fast-category-search/issues). Do not post passwords or customer data.
+[Report an issue](https://github.com/MarcGeppert/fast-category-search-editor-for-woocommerce/issues). Do not post passwords or customer data.
 
 Licensed under GPL-2.0-or-later; see [LICENSE](LICENSE). WordPress.org contributor: [geppert](https://profiles.wordpress.org/geppert/).
+
+## Updating an existing WDG installation
+
+The WordPress.org package uses the folder `fast-category-search-editor-for-woocommerce`, replacing the earlier GitHub folder `wdg-fast-category-search`. If the older copy is installed, deactivate it before activating this package; do not activate both copies together. Category assignments remain in WordPress. Keep the older ZIP as a rollback option. The GitHub repository now uses the same name as the WordPress.org slug.

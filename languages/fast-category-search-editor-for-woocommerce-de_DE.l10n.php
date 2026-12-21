@@ -1,12 +1,12 @@
 <?php
 return array(
 	'project-id-version' => 'Fast Category Search & Editor for WooCommerce 1.2.0',
-	'report-msgid-bugs-to' => 'https://webdesign-geppert.de/plugins/wdg-fast-category-search/',
+	'report-msgid-bugs-to' => 'https://webdesign-geppert.de/plugins/fast-category-search-editor-for-woocommerce/',
 	'pot-creation-date' => '2026-12-21 16:00+0100',
 	'po-revision-date' => '2026-12-21 16:00+0100',
 	'last-translator' => 'Marc Geppert <marc@webdesign-geppert.com>',
 	'language-team' => 'Webdesign Geppert',
-	'language' => 'de_DE_formal',
+	'language' => 'de_DE',
 	'plural-forms' => 'nplurals=2; plural=(n != 1);',
 	'messages' => array(
 		'Fast Category Search' => 'Schnelle Kategoriesuche',

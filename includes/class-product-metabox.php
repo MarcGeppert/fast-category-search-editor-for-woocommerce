@@ -170,7 +170,7 @@ final class WDG_FCS_Product_Metabox {
 		if ( ! $found ) {
 			add_meta_box(
 				$box_id,
-				__( 'Product Categories', 'wdg-fast-category-search' ),
+				__( 'Product Categories', 'fast-category-search-editor-for-woocommerce' ),
 				array( __CLASS__, 'render_metabox' ),
 				'product',
 				'side',
@@ -180,7 +180,7 @@ final class WDG_FCS_Product_Metabox {
 		if ( ! function_exists( 'use_block_editor_for_post' ) || ! use_block_editor_for_post( $post ) ) {
 			add_meta_box(
 				'wdg_fcs_category_paths',
-				__( 'Category paths', 'wdg-fast-category-search' ),
+				__( 'Category paths', 'fast-category-search-editor-for-woocommerce' ),
 				array( __CLASS__, 'render_paths_metabox' ),
 				'product',
 				'normal',
@@ -211,7 +211,7 @@ final class WDG_FCS_Product_Metabox {
 			)
 		);
 		if ( is_wp_error( $terms ) || ! is_array( $terms ) || ! empty( $wpdb->last_error ) ) {
-			echo '<p>' . esc_html__( 'Saved category paths could not be loaded. Reload the product to try again.', 'wdg-fast-category-search' ) . '</p>';
+			echo '<p>' . esc_html__( 'Saved category paths could not be loaded. Reload the product to try again.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
 			return;
 		}
 		if ( ! empty( $terms ) ) {
@@ -221,13 +221,13 @@ final class WDG_FCS_Product_Metabox {
 		$can_edit_terms = $tax_obj && current_user_can( $tax_obj->cap->edit_terms );
 
 		echo '<div class="wdg-fcs-category-paths" data-product="' . esc_attr( (string) $post->ID ) . '">';
-		echo '<p class="description">' . esc_html__( 'Saved assignments. Use Product Categories to add or remove categories, then save the product to refresh this table.', 'wdg-fast-category-search' ) . '</p>';
-		echo '<p class="description">' . esc_html__( 'Category links open in a new tab so your unsaved product changes stay here.', 'wdg-fast-category-search' ) . '</p>';
-		echo '<p class="wdg-fcs-paths-pending" role="status" hidden>' . esc_html__( 'Category changes are pending. This table still shows the saved assignments until you save the product.', 'wdg-fast-category-search' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Saved assignments. Use Product Categories to add or remove categories, then save the product to refresh this table.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Category links open in a new tab so your unsaved product changes stay here.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
+		echo '<p class="wdg-fcs-paths-pending" role="status" hidden>' . esc_html__( 'Category changes are pending. This table still shows the saved assignments until you save the product.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
 		if ( empty( $terms ) ) {
-			echo '<p>' . esc_html__( 'No categories saved yet. Select categories in Product Categories, then save the product.', 'wdg-fast-category-search' ) . '</p>';
+			echo '<p>' . esc_html__( 'No categories saved yet. Select categories in Product Categories, then save the product.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
 		} else {
-			echo '<table class="widefat striped wdg-fcs-paths-table"><thead><tr><th scope="col">' . esc_html__( 'Category path', 'wdg-fast-category-search' ) . '</th><th scope="col">' . esc_html__( 'Assigned category', 'wdg-fast-category-search' ) . '</th></tr></thead><tbody>';
+			echo '<table class="widefat striped wdg-fcs-paths-table"><thead><tr><th scope="col">' . esc_html__( 'Category path', 'fast-category-search-editor-for-woocommerce' ) . '</th><th scope="col">' . esc_html__( 'Assigned category', 'fast-category-search-editor-for-woocommerce' ) . '</th></tr></thead><tbody>';
 			foreach ( $terms as $term ) {
 				$decoded_name = self::decode_term_name( $term->name );
 				$path         = WDG_FCS_Parent_Search::get_lineage( (int) $term->term_id );
@@ -255,7 +255,7 @@ final class WDG_FCS_Product_Metabox {
 							admin_url( 'term.php' )
 						);
 						/* translators: %s: category name. */
-						$label = sprintf( __( 'Edit category: %s (opens in a new tab)', 'wdg-fast-category-search' ), $name );
+						$label = sprintf( __( 'Edit category: %s (opens in a new tab)', 'fast-category-search-editor-for-woocommerce' ), $name );
 						echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $label ) . '">' . esc_html( $name ) . '</a>';
 					} else {
 						echo esc_html( $name );
@@ -264,7 +264,7 @@ final class WDG_FCS_Product_Metabox {
 				}
 				echo '</ol>';
 				if ( ! $complete ) {
-					echo '<span class="description">' . esc_html__( 'Full path unavailable.', 'wdg-fast-category-search' ) . '</span>';
+					echo '<span class="description">' . esc_html__( 'Full path unavailable.', 'fast-category-search-editor-for-woocommerce' ) . '</span>';
 				}
 				echo '</td><td><strong>' . esc_html( $decoded_name ) . '</strong><br><span class="description">#' . esc_html( (string) $term->term_id ) . '</span></td></tr>';
 			}
@@ -321,7 +321,7 @@ final class WDG_FCS_Product_Metabox {
 		$key = 'wdg_fcs_save_error_' . get_current_user_id() . '_' . $product_id;
 		if ( get_transient( $key ) ) {
 			delete_transient( $key );
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'Category changes could not be saved. Please reload this product and check its categories before retrying.', 'wdg-fast-category-search' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'Category changes could not be saved. Please reload this product and check its categories before retrying.', 'fast-category-search-editor-for-woocommerce' ) . '</p></div>';
 		}
 	}
 
@@ -362,10 +362,10 @@ final class WDG_FCS_Product_Metabox {
 				'url'   => admin_url( 'admin-ajax.php' ),
 				'nonce' => wp_create_nonce( 'wdg_fcs_product_category_search' ),
 				'i18n'  => array(
-					'searching'      => __( 'Searching…', 'wdg-fast-category-search' ),
-					'failed'         => __( 'Search failed. Please reload the page and try again.', 'wdg-fast-category-search' ),
-					'aborted'        => __( 'Search was cancelled or timed out. Your current selection remains unchanged.', 'wdg-fast-category-search' ),
-					'selectedNotice' => __( 'Selected. Click Update to save this change.', 'wdg-fast-category-search' ),
+					'searching'      => __( 'Searching…', 'fast-category-search-editor-for-woocommerce' ),
+					'failed'         => __( 'Search failed. Please reload the page and try again.', 'fast-category-search-editor-for-woocommerce' ),
+					'aborted'        => __( 'Search was cancelled or timed out. Your current selection remains unchanged.', 'fast-category-search-editor-for-woocommerce' ),
+					'selectedNotice' => __( 'Selected. Click Update to save this change.', 'fast-category-search-editor-for-woocommerce' ),
 				),
 			)
 		);
@@ -400,7 +400,7 @@ final class WDG_FCS_Product_Metabox {
 		echo '<div class="wdg-fcs-product-picker" data-product="' . esc_attr( (string) $post->ID ) . '">';
 		wp_nonce_field( 'wdg_fcs_product_categories_' . $post->ID, 'wdg_fcs_product_categories_nonce' );
 		echo '<input type="hidden" name="wdg_fcs_category_changes" class="wdg-fcs-category-changes" value="' . esc_attr( '{"add":[],"remove":[]}' ) . '" />';
-		echo '<p class="description">' . esc_html__( 'Showing assigned categories only. Changes are saved when you click Update.', 'wdg-fast-category-search' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Showing assigned categories only. Changes are saved when you click Update.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
 		echo '<div class="wdg-fcs-product-assigned">';
 
 		if ( $terms_loaded ) {
@@ -413,18 +413,18 @@ final class WDG_FCS_Product_Metabox {
 				echo '</label>';
 			}
 		} else {
-			echo '<p class="description">' . esc_html__( 'Existing category assignments could not be loaded and will remain unchanged.', 'wdg-fast-category-search' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Existing category assignments could not be loaded and will remain unchanged.', 'fast-category-search-editor-for-woocommerce' ) . '</p>';
 		}
 
 		echo '</div>';
 		echo '<div class="wdg-fcs-product-search-bar">';
-		echo '<input type="search" class="wdg-fcs-product-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search product category', 'wdg-fast-category-search' ) . '" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio', 'wdg-fast-category-search' ) . '" autocomplete="off" />';
-		echo '<button type="button" class="button wdg-fcs-product-search">' . esc_html__( 'Search', 'wdg-fast-category-search' ) . '</button>';
+		echo '<input type="search" class="wdg-fcs-product-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search product category', 'fast-category-search-editor-for-woocommerce' ) . '" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio', 'fast-category-search-editor-for-woocommerce' ) . '" autocomplete="off" />';
+		echo '<button type="button" class="button wdg-fcs-product-search">' . esc_html__( 'Search', 'fast-category-search-editor-for-woocommerce' ) . '</button>';
 		echo '</div>';
 		echo '<p class="wdg-fcs-product-message" role="status" aria-live="polite"></p>';
 		echo '<div class="wdg-fcs-product-results" role="listbox"></div>';
-		echo '<button type="button" class="button wdg-fcs-product-more" hidden>' . esc_html__( 'Load more matches', 'wdg-fast-category-search' ) . '</button>';
-		echo '<noscript>' . esc_html__( 'JavaScript is required to modify categories; all existing assignments remain preserved.', 'wdg-fast-category-search' ) . '</noscript>';
+		echo '<button type="button" class="button wdg-fcs-product-more" hidden>' . esc_html__( 'Load more matches', 'fast-category-search-editor-for-woocommerce' ) . '</button>';
+		echo '<noscript>' . esc_html__( 'JavaScript is required to modify categories; all existing assignments remain preserved.', 'fast-category-search-editor-for-woocommerce' ) . '</noscript>';
 		echo '</div>';
 	}
 
@@ -435,12 +435,12 @@ final class WDG_FCS_Product_Metabox {
 		check_ajax_referer( 'wdg_fcs_product_category_search', 'nonce' );
 		$product_id = isset( $_POST['product'] ) ? absint( wp_unslash( $_POST['product'] ) ) : 0;
 		if ( ! self::is_allowed( $product_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'wdg-fast-category-search' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'fast-category-search-editor-for-woocommerce' ) ), 403 );
 		}
 
 		$raw_q = isset( $_POST['q'] ) ? wp_unslash( $_POST['q'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated & sanitized immediately below.
 		if ( ! is_string( $raw_q ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid search query.', 'wdg-fast-category-search' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Invalid search query.', 'fast-category-search-editor-for-woocommerce' ) ), 400 );
 		}
 
 		$offset = isset( $_POST['offset'] ) ? absint( wp_unslash( $_POST['offset'] ) ) : 0;
