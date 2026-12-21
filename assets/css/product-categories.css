@@ -1,0 +1,96 @@
+.wdg-fcs-product-assigned {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0;
+  padding: 4px 0;
+  border-top: 1px solid #f0f0f1;
+  border-bottom: 1px solid #f0f0f1;
+}
+
+.wdg-fcs-product-choice {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 5px 0;
+  line-height: 1.35;
+}
+
+.wdg-fcs-product-search-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.wdg-fcs-product-query {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wdg-fcs-product-message {
+  margin: 6px 0;
+  font-size: 12px;
+  color: #50575e;
+}
+
+.wdg-fcs-product-results {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.wdg-fcs-product-result {
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  line-height: 1.35;
+  padding: 6px 8px;
+}
+
+.wdg-fcs-product-result.is-active {
+  background: #f0f6fc;
+  border-color: #2271b1;
+}
+
+.wdg-fcs-product-more {
+  margin-top: 6px;
+}
+
+.wdg-fcs-paths-table th:last-child {
+  width: 25%;
+}
+
+.wdg-fcs-paths-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.wdg-fcs-path-segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wdg-fcs-path-segments li {
+  display: inline;
+  margin: 0;
+  max-width: 100%;
+}
+
+.wdg-fcs-path-segments li + li::before {
+  content: "›";
+  margin: 0 7px;
+  color: #646970;
+}
+
+.wdg-fcs-paths-pending {
+  padding: 10px 12px;
+  border-left: 4px solid #dba617;
+  background: #fcf9e8;
+}

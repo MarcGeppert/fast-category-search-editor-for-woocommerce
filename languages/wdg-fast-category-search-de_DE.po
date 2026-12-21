@@ -1,0 +1,167 @@
+# Copyright (C) 2026 Marc Geppert (Webdesign Geppert)
+# This file is distributed under the GPL-2.0-or-later.
+
+msgid ""
+msgstr "Project-Id-Version: Fast Category Search & Editor for WooCommerce 1.1.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-fast-category-search/\nPOT-Creation-Date: 2026-12-20 07:00+0100\nPO-Revision-Date: 2026-12-20 07:00+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: de_DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-fast-category-search\n"
+
+msgid "Fast Category Search"
+msgstr "Schnelle Kategoriesuche"
+
+msgid "The fast category picker is available directly in your product and category editors. There are no separate settings to configure."
+msgstr "Die schnelle Kategorieauswahl steht direkt in der Produkt- und Kategoriebearbeitung zur Verfügung. Es sind keine separaten Einstellungen erforderlich."
+
+msgid "Product editing"
+msgstr "Produktbearbeitung"
+
+msgid "Open a product to search and change its categories. The Category paths table shows saved assignments and links directly to each category editor."
+msgstr "Öffnen Sie ein Produkt, um Kategorien zu suchen und zu ändern. Die Tabelle der Kategoriepfade zeigt gespeicherte Zuordnungen und verlinkt direkt zur jeweiligen Kategoriebearbeitung."
+
+msgid "Open products"
+msgstr "Produkte öffnen"
+
+msgid "Category editing"
+msgstr "Kategoriebearbeitung"
+
+msgid "Choose a category to edit its name or parent. Parent search supports category names, IDs and full paths."
+msgstr "Wählen Sie eine Kategorie, um ihren Namen oder ihre übergeordnete Kategorie zu bearbeiten. Die Suche unterstützt Kategorienamen, IDs und vollständige Pfade."
+
+msgid "Open product categories"
+msgstr "Produktkategorien öffnen"
+
+msgid "— No parent category —"
+msgstr "— Keine übergeordnete Kategorie —"
+
+msgid "Existing assignment #%d (path unavailable)"
+msgstr "Bestehende Zuordnung #%d (Pfad nicht verfügbar)"
+
+msgid "Parent Category"
+msgstr "Übergeordnete Kategorie"
+
+msgid "Search parent category"
+msgstr "Übergeordnete Kategorie suchen"
+
+msgid "Name, #ID, or Electronics > Audio > Headphones"
+msgstr "Name, #ID oder Elektronik > Audio > Kopfhörer"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Current selection stays intact until you explicitly choose another category."
+msgstr "Die aktuelle Auswahl bleibt erhalten, bis Sie ausdrücklich eine andere Kategorie wählen."
+
+msgid "Load more matches"
+msgstr "Weitere Treffer laden"
+
+msgid "Enable JavaScript to search categories. Existing parent assignments remain preserved."
+msgstr "Bitte aktivieren Sie JavaScript, um Kategorien zu durchsuchen. Bestehende Zuordnungen bleiben erhalten."
+
+msgid "Please enter at least two characters or a category ID."
+msgstr "Bitte geben Sie mindestens zwei Zeichen oder eine Kategorie-ID ein."
+
+msgid "Searching…"
+msgstr "Suche läuft…"
+
+msgid "Search failed. Please reload the page and try again."
+msgstr "Die Suche ist fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
+
+msgid "Search was cancelled or timed out. Your current selection remains unchanged."
+msgstr "Die Suche wurde abgebrochen oder hat das Zeitlimit überschritten. Ihre aktuelle Auswahl bleibt unverändert."
+
+msgid "Subcategories ›"
+msgstr "Unterkategorien ›"
+
+msgid "Show subcategories of %s"
+msgstr "Unterkategorien von %s anzeigen"
+
+msgid "More matches are available."
+msgstr "Weitere Treffer sind verfügbar."
+
+msgid "Selected. Click Update / Save to apply this assignment."
+msgstr "Ausgewählt. Klicken Sie auf „Aktualisieren“ / „Speichern“, um diese Zuordnung zu übernehmen."
+
+msgid "Please shorten your search query to 250 characters or fewer."
+msgstr "Bitte kürzen Sie Ihre Suchanfrage auf höchstens 250 Zeichen."
+
+msgid "Select a match; changes are saved only when you click Update."
+msgstr "Wählen Sie einen Treffer aus; Änderungen werden erst beim Klick auf „Aktualisieren“ gespeichert."
+
+msgid "No matching categories found in this range."
+msgstr "In diesem Abschnitt wurden keine passenden Kategorien gefunden."
+
+msgid "This category no longer exists. Please search again."
+msgstr "Diese Kategorie existiert nicht mehr. Bitte suchen Sie erneut."
+
+msgid "Path"
+msgstr "Pfad"
+
+msgid "Subcategories"
+msgstr "Unterkategorien"
+
+msgid "Same level"
+msgstr "Gleiche Ebene"
+
+msgid "Path and categories at this level. Selection only changes when you click a category name."
+msgstr "Pfad und Kategorien auf dieser Ebene. Die Auswahl ändert sich erst beim Anklicken eines Kategorienamens."
+
+msgid "Insufficient permissions."
+msgstr "Unzureichende Berechtigungen."
+
+msgid "Invalid search query."
+msgstr "Ungültige Suchanfrage."
+
+msgid "Product Categories"
+msgstr "Produktkategorien"
+
+msgid "Category paths"
+msgstr "Kategoriepfade"
+
+msgid "Saved category paths could not be loaded. Reload the product to try again."
+msgstr "Gespeicherte Kategoriepfade konnten nicht geladen werden. Laden Sie das Produkt erneut."
+
+msgid "Saved assignments. Use Product Categories to add or remove categories, then save the product to refresh this table."
+msgstr "Gespeicherte Zuordnungen. Fügen Sie unter Produktkategorien Kategorien hinzu oder entfernen Sie diese. Speichern Sie anschließend das Produkt, um diese Tabelle zu aktualisieren."
+
+msgid "Category links open in a new tab so your unsaved product changes stay here."
+msgstr "Kategorie-Links öffnen sich in einem neuen Tab, damit Ihre ungespeicherten Produktänderungen hier erhalten bleiben."
+
+msgid "Category changes are pending. This table still shows the saved assignments until you save the product."
+msgstr "Kategorieänderungen sind noch nicht gespeichert. Diese Tabelle zeigt bis zum Speichern des Produkts die bisherigen Zuordnungen."
+
+msgid "No categories saved yet. Select categories in Product Categories, then save the product."
+msgstr "Noch keine Kategorien gespeichert. Wählen Sie unter Produktkategorien Kategorien aus und speichern Sie das Produkt."
+
+msgid "Category path"
+msgstr "Kategoriepfad"
+
+msgid "Assigned category"
+msgstr "Zugeordnete Kategorie"
+
+msgid "Edit category: %s (opens in a new tab)"
+msgstr "Kategorie bearbeiten: %s (öffnet sich in einem neuen Tab)"
+
+msgid "Full path unavailable."
+msgstr "Vollständiger Pfad nicht verfügbar."
+
+msgid "Category changes could not be saved. Please reload this product and check its categories before retrying."
+msgstr "Die Kategorieänderungen konnten nicht gespeichert werden. Laden Sie dieses Produkt neu und prüfen Sie seine Kategorien, bevor Sie es erneut versuchen."
+
+msgid "Selected. Click Update to save this change."
+msgstr "Ausgewählt. Klicken Sie auf „Aktualisieren“, um diese Änderung zu speichern."
+
+msgid "Showing assigned categories only. Changes are saved when you click Update."
+msgstr "Es werden nur zugeordnete Kategorien angezeigt. Änderungen werden beim Klick auf „Aktualisieren“ gespeichert."
+
+msgid "Existing category assignments could not be loaded and will remain unchanged."
+msgstr "Bestehende Kategoriezuordnungen konnten nicht geladen werden und bleiben unverändert."
+
+msgid "Search product category"
+msgstr "Produktkategorie suchen"
+
+msgid "Name, #ID, or Electronics > Audio"
+msgstr "Name, #ID oder Elektronik > Audio"
+
+msgid "JavaScript is required to modify categories; all existing assignments remain preserved."
+msgstr "Für Änderungen an den Kategorien ist JavaScript erforderlich; alle bestehenden Zuordnungen bleiben erhalten."
+
+msgid "Fast Category Search & Editor for WooCommerce requires WooCommerce to be installed and active."
+msgstr "Fast Category Search & Editor for WooCommerce erfordert, dass WooCommerce installiert und aktiviert ist."
