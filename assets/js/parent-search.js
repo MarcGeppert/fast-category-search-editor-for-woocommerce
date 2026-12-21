@@ -6,6 +6,10 @@
   const states = new WeakMap();
   let pickerIndex = 0;
 
+  function formatBrowseLabel(text) {
+    return (text || '') + ' ▾';
+  }
+
   function getState(box) {
     if (!states.has(box)) {
       const results = box.querySelector('.wdg-fcs-parent-results');
@@ -28,23 +32,30 @@
 
   function setActiveResult(box, index) {
     const s = getState(box);
-    const items = Array.from(box.querySelectorAll('.wdg-fcs-parent-result'));
+    const rows = Array.from(box.querySelectorAll('.wdg-fcs-parent-result-row'));
     const input = box.querySelector('.wdg-fcs-parent-query');
     input.removeAttribute('aria-activedescendant');
-    items.forEach((el) => {
-      el.classList.remove('is-active');
-      el.setAttribute('aria-selected', 'false');
+    rows.forEach((row) => {
+      row.setAttribute('aria-selected', 'false');
+      const btn = row.querySelector('.wdg-fcs-parent-result');
+      if (btn) {
+        btn.classList.remove('is-active');
+      }
     });
-    if (!items.length || index < 0) {
+    if (!rows.length || index < 0) {
       s.activeIndex = -1;
       return;
     }
-    const clamped = Math.max(0, Math.min(items.length - 1, index));
+    const clamped = Math.max(0, Math.min(rows.length - 1, index));
+    const activeRow = rows[clamped];
+    const activeBtn = activeRow.querySelector('.wdg-fcs-parent-result');
     s.activeIndex = clamped;
-    items[clamped].classList.add('is-active');
-    items[clamped].setAttribute('aria-selected', 'true');
-    input.setAttribute('aria-activedescendant', items[clamped].id);
-    items[clamped].scrollIntoView({ block: 'nearest' });
+    activeRow.setAttribute('aria-selected', 'true');
+    if (activeBtn) {
+      activeBtn.classList.add('is-active');
+    }
+    input.setAttribute('aria-activedescendant', activeRow.id);
+    activeRow.scrollIntoView({ block: 'nearest' });
   }
 
   function clearResults(box) {
@@ -65,7 +76,7 @@
   function syncSelectedLabel(box) {
     const select = box.querySelector('.wdg-fcs-parent-value');
     const option = select.options[select.selectedIndex];
-    const label = (option ? option.text : '') + ' ▾';
+    const label = formatBrowseLabel(option ? option.text : '');
     const browse = box.querySelector('.wdg-fcs-parent-browse');
     if (browse.textContent !== label) {
       browse.textContent = label;
@@ -87,11 +98,48 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
 
     const browse = box.querySelector('.wdg-fcs-parent-browse');
-    browse.textContent = resultButton.textContent + ' ▾';
+    browse.textContent = formatBrowseLabel(resultButton.textContent);
     clearResults(box);
     box.querySelector('.wdg-fcs-parent-query').focus();
     box.querySelector('.wdg-fcs-parent-message').textContent =
       i18n.selectedNotice || 'Selected. Click Update / Save to apply this assignment.';
+  }
+
+  function createResultRow(results, id, text, withSubcategories) {
+    const row = document.createElement('span');
+    row.className = 'wdg-fcs-parent-result-row';
+    row.setAttribute('role', 'row');
+    row.setAttribute('aria-selected', 'false');
+    row.id = results.id + '-row-' + results.children.length;
+
+    const mainCell = document.createElement('span');
+    mainCell.className = 'wdg-fcs-parent-cell-main';
+    mainCell.setAttribute('role', 'gridcell');
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wdg-fcs-parent-result';
+    button.textContent = text;
+    button.dataset.id = String(id);
+    mainCell.append(button);
+    row.append(mainCell);
+
+    if (withSubcategories) {
+      const navCell = document.createElement('span');
+      navCell.className = 'wdg-fcs-parent-cell-nav';
+      navCell.setAttribute('role', 'gridcell');
+
+      const nav = document.createElement('button');
+      nav.type = 'button';
+      nav.className = 'button wdg-fcs-parent-children';
+      nav.dataset.id = String(id);
+      nav.textContent = i18n.subcategories || 'Subcategories ›';
+      nav.setAttribute('aria-label', (i18n.subcatsAria || 'Show subcategories of %s').replace('%s', text));
+      navCell.append(nav);
+      row.append(navCell);
+    }
+
+    return row;
   }
 
   async function runSearch(box, more = false) {
@@ -167,48 +215,20 @@
 
       if (!more && s.mode === 'browse') {
         const noneOpt = box.querySelector('.wdg-fcs-parent-value').options[0];
-        const noneBtn = document.createElement('button');
-        noneBtn.type = 'button';
-        noneBtn.className = 'wdg-fcs-parent-result';
-        noneBtn.setAttribute('role', 'option');
-        noneBtn.id = results.id + '-option-0';
-        noneBtn.setAttribute('aria-selected', 'false');
-        noneBtn.textContent = noneOpt.text;
-        noneBtn.dataset.id = noneOpt.value;
-        results.append(noneBtn);
+        results.append(createResultRow(results, noneOpt.value, noneOpt.text, false));
       }
 
       json.data.results.forEach((item) => {
-        const row = document.createElement('span');
-        row.className = 'wdg-fcs-parent-result-row';
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'wdg-fcs-parent-result';
-        button.setAttribute('role', 'option');
-        button.id = results.id + '-option-' + results.children.length;
-        button.setAttribute('aria-selected', 'false');
-        button.textContent = item.text;
-        button.dataset.id = String(item.id);
-        row.append(button);
-
-        const nav = document.createElement('button');
-        nav.type = 'button';
-        nav.className = 'button wdg-fcs-parent-children';
-        nav.dataset.id = String(item.id);
-        nav.textContent = i18n.subcategories || 'Subcategories ›';
-        nav.setAttribute('aria-label', (i18n.subcatsAria || 'Show subcategories of %s').replace('%s', item.text));
-        row.append(nav);
-
-        results.append(row);
+        results.append(createResultRow(results, item.id, item.text, true));
       });
 
       s.next = json.data.next;
       moreButton.hidden = s.next === null;
       message.textContent =
         json.data.message + (s.next !== null ? ' ' + (i18n.moreAvailable || 'More matches are available.') : '');
-      box.querySelector('.wdg-fcs-parent-browse').setAttribute('aria-expanded', 'true');
-      queryInput.setAttribute('aria-expanded', 'true');
+      const hasRows = results.children.length > 0;
+      box.querySelector('.wdg-fcs-parent-browse').setAttribute('aria-expanded', hasRows ? 'true' : 'false');
+      queryInput.setAttribute('aria-expanded', hasRows ? 'true' : 'false');
     } catch (error) {
       if (s.seq === seq) {
         message.textContent =
@@ -262,22 +282,33 @@
     if (s.composing || event.isComposing || event.keyCode === 229) return;
 
     if (event.key === 'Escape') {
+      const results = box.querySelector('.wdg-fcs-parent-results');
+      const moreButton = box.querySelector('.wdg-fcs-parent-more');
+      const hadResults = results.children.length > 0;
+      const focusInsideResults =
+        results.contains(document.activeElement) || document.activeElement === moreButton;
       clearResults(box);
+      if (hadResults || focusInsideResults) {
+        box.querySelector('.wdg-fcs-parent-query').focus();
+      }
       return;
     }
 
     if (event.target.matches('.wdg-fcs-parent-query')) {
-      const items = Array.from(box.querySelectorAll('.wdg-fcs-parent-result'));
-      if (event.key === 'ArrowDown' && items.length) {
+      const rows = Array.from(box.querySelectorAll('.wdg-fcs-parent-result-row'));
+      if (event.key === 'ArrowDown' && rows.length) {
         event.preventDefault();
         setActiveResult(box, s.activeIndex + 1);
-      } else if (event.key === 'ArrowUp' && items.length) {
+      } else if (event.key === 'ArrowUp' && rows.length) {
         event.preventDefault();
-        setActiveResult(box, s.activeIndex <= 0 ? items.length - 1 : s.activeIndex - 1);
+        setActiveResult(box, s.activeIndex <= 0 ? rows.length - 1 : s.activeIndex - 1);
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (s.activeIndex >= 0 && items[s.activeIndex]) {
-          selectResult(box, items[s.activeIndex]);
+        if (s.activeIndex >= 0 && rows[s.activeIndex]) {
+          const btn = rows[s.activeIndex].querySelector('.wdg-fcs-parent-result');
+          if (btn) {
+            selectResult(box, btn);
+          }
         } else {
           s.mode = 'search';
           runSearch(box);
@@ -338,17 +369,41 @@
 
   enhance(document);
   new MutationObserver((records) => {
-    records.forEach((record) => {
-      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      const select = target && target.closest('.wdg-fcs-parent-value');
-      if (select) {
-        syncSelectedLabel(select.closest('.wdg-fcs-parent-picker'));
+    const synced = new Set();
+    for (const record of records) {
+      if (!record.addedNodes.length && !record.removedNodes.length) {
+        continue;
       }
-      record.addedNodes.forEach((node) => {
-        if (node.nodeType === 1) {
+      const target = record.target;
+      if (!target || target.nodeType !== 1) {
+        continue;
+      }
+      const select =
+        target.tagName === 'SELECT' && target.classList.contains('wdg-fcs-parent-value')
+          ? target
+          : target.tagName === 'OPTION' &&
+              target.parentElement &&
+              target.parentElement.classList.contains('wdg-fcs-parent-value')
+            ? target.parentElement
+            : null;
+      if (select) {
+        const picker = select.closest('.wdg-fcs-parent-picker');
+        if (picker && !synced.has(picker)) {
+          synced.add(picker);
+          syncSelectedLabel(picker);
+        }
+      }
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) {
+          continue;
+        }
+        if (
+          node.classList.contains('wdg-fcs-parent-picker') ||
+          (node.childElementCount > 0 && node.querySelector('.wdg-fcs-parent-picker'))
+        ) {
           enhance(node);
         }
-      });
-    });
+      }
+    }
   }).observe(document.body, { childList: true, subtree: true });
 })();

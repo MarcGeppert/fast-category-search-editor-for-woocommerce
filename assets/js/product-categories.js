@@ -7,13 +7,6 @@
   }
   const i18n = cfg.i18n || {};
 
-  // A legacy box may already have rendered before our normal-context box.
-  // Remove it only when the successful replacement is present in the page.
-  if (document.querySelector('.wdg-fcs-category-paths[data-replaces-legacy="1"]')) {
-    const legacy = document.getElementById('gwtec_category_paths');
-    if (legacy) legacy.remove();
-  }
-
   document.querySelectorAll('.wdg-fcs-product-picker').forEach((box, pickerIndex) => {
     const assigned = box.querySelector('.wdg-fcs-product-assigned');
     const results = box.querySelector('.wdg-fcs-product-results');
@@ -177,9 +170,10 @@
         input.setAttribute('aria-expanded', payload.data.results.length ? 'true' : 'false');
       } catch (err) {
         if (token === seq) {
-          message.textContent = err.name === 'AbortError'
-            ? i18n.failed || 'Search failed. Please reload the page and try again.'
-            : err.message || i18n.failed || 'Search failed.';
+          message.textContent =
+            err.name === 'AbortError'
+              ? i18n.aborted || 'Search was cancelled or timed out. Your current selection remains unchanged.'
+              : err.message || i18n.failed || 'Search failed.';
         }
       } finally {
         clearTimeout(timeout);
@@ -224,7 +218,6 @@
       } else if (event.key === 'ArrowUp' && items.length) {
         event.preventDefault();
         setActive(activeIndex <= 0 ? items.length - 1 : activeIndex - 1);
-
       } else if (event.key === 'Enter') {
         event.preventDefault();
         if (activeIndex >= 0 && items[activeIndex]) {

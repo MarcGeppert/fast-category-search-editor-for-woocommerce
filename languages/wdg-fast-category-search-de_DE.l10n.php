@@ -1,6 +1,11 @@
 <?php
 return array(
-	'project-id-version' => 'Fast Category Search & Editor for WooCommerce 1.1.0',
+	'project-id-version' => 'Fast Category Search & Editor for WooCommerce 1.2.0',
+	'report-msgid-bugs-to' => 'https://webdesign-geppert.de/plugins/wdg-fast-category-search/',
+	'pot-creation-date' => '2026-12-21 16:00+0100',
+	'po-revision-date' => '2026-12-21 16:00+0100',
+	'last-translator' => 'Marc Geppert <marc@webdesign-geppert.com>',
+	'language-team' => 'Webdesign Geppert',
 	'language' => 'de_DE',
 	'plural-forms' => 'nplurals=2; plural=(n != 1);',
 	'messages' => array(
@@ -19,6 +24,7 @@ return array(
 		'Name, #ID, or Electronics > Audio > Headphones' => 'Name, #ID oder Elektronik > Audio > Kopfhörer',
 		'Search' => 'Suchen',
 		'Current selection stays intact until you explicitly choose another category.' => 'Die aktuelle Auswahl bleibt erhalten, bis Sie ausdrücklich eine andere Kategorie wählen.',
+		'Category search results' => 'Suchergebnisse für Kategorien',
 		'Load more matches' => 'Weitere Treffer laden',
 		'Enable JavaScript to search categories. Existing parent assignments remain preserved.' => 'Bitte aktivieren Sie JavaScript, um Kategorien zu durchsuchen. Bestehende Zuordnungen bleiben erhalten.',
 		'Please enter at least two characters or a category ID.' => 'Bitte geben Sie mindestens zwei Zeichen oder eine Kategorie-ID ein.',

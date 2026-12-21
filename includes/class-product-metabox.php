@@ -68,7 +68,7 @@ final class WDG_FCS_Product_Metabox {
 
 		global $post, $post_ID;
 		$product_id = ( is_object( $post ) && isset( $post->ID ) ) ? (int) $post->ID : (int) ( $post_ID ?? 0 );
-		if ( $product_id <= 0 || 'product' !== get_post_type( $product_id ) || ! self::is_allowed( $product_id ) ) {
+		if ( $product_id <= 0 || ! self::is_allowed( $product_id ) ) {
 			return;
 		}
 
@@ -105,8 +105,22 @@ final class WDG_FCS_Product_Metabox {
 	 * @return bool
 	 */
 	public static function is_allowed( $product_id ) {
+		$product_id = absint( $product_id );
+		if ( $product_id <= 0 || 'product' !== get_post_type( $product_id ) ) {
+			return false;
+		}
 		$tax = get_taxonomy( wdg_fcs_get_taxonomy() );
 		return $tax && current_user_can( 'edit_post', $product_id ) && current_user_can( $tax->cap->assign_terms );
+	}
+
+	/**
+	 * Decode HTML entities in a WordPress term name before escaping for output.
+	 *
+	 * @param string $name Raw term name.
+	 * @return string
+	 */
+	private static function decode_term_name( $name ) {
+		return html_entity_decode( wp_strip_all_tags( (string) $name ), ENT_QUOTES, 'UTF-8' );
 	}
 
 	/**
@@ -122,10 +136,28 @@ final class WDG_FCS_Product_Metabox {
 		global $wp_meta_boxes;
 		$found = false;
 
+		/**
+		 * Optional list of conflicting third-party metabox IDs to remove on the product edit screen.
+		 *
+		 * @param string[] $metabox_ids Metabox IDs to remove.
+		 */
+		$raw_remove_ids = apply_filters( 'wdg_fcs_remove_metabox_ids', array() );
+		$remove_ids     = array();
+		if ( is_array( $raw_remove_ids ) ) {
+			foreach ( $raw_remove_ids as $remove_id ) {
+				if ( is_string( $remove_id ) ) {
+					$sanitized = sanitize_key( $remove_id );
+					if ( '' !== $sanitized ) {
+						$remove_ids[] = $sanitized;
+					}
+				}
+			}
+			$remove_ids = array_values( array_unique( $remove_ids ) );
+		}
+
 		foreach ( array( 'side', 'normal', 'advanced' ) as $context ) {
-			// The legacy picker submits a full tax_input list and conflicts with deltas.
-			if ( 'product_cat' === wdg_fcs_get_taxonomy() ) {
-				remove_meta_box( 'gwtec_fast_product_catdiv', 'product', $context );
+			foreach ( $remove_ids as $remove_id ) {
+				remove_meta_box( $remove_id, 'product', $context );
 			}
 			foreach ( array( 'high', 'core', 'default', 'low' ) as $priority ) {
 				if ( ! empty( $wp_meta_boxes['product'][ $context ][ $priority ][ $box_id ] ) ) {
@@ -164,19 +196,31 @@ final class WDG_FCS_Product_Metabox {
 	 * @param WP_Post $post Product post object.
 	 */
 	public static function render_paths_metabox( $post ) {
-		if ( ! $post instanceof WP_Post || 'product' !== $post->post_type || ! self::is_allowed( $post->ID ) ) {
+		if ( ! $post instanceof WP_Post || ! self::is_allowed( $post->ID ) ) {
 			return;
 		}
 		$tax = wdg_fcs_get_taxonomy();
 		global $wpdb;
 		$wpdb->last_error = '';
-		$terms = wp_get_object_terms( $post->ID, $tax, array( 'orderby' => 'name', 'update_term_meta_cache' => false ) );
-		if ( is_wp_error( $terms ) || ! is_array( $terms ) || $wpdb->last_error ) {
+		$terms            = wp_get_object_terms(
+			$post->ID,
+			$tax,
+			array(
+				'orderby'                => 'name',
+				'update_term_meta_cache' => false,
+			)
+		);
+		if ( is_wp_error( $terms ) || ! is_array( $terms ) || ! empty( $wpdb->last_error ) ) {
 			echo '<p>' . esc_html__( 'Saved category paths could not be loaded. Reload the product to try again.', 'wdg-fast-category-search' ) . '</p>';
 			return;
 		}
-		WDG_FCS_Parent_Search::prime_lineages( wp_list_pluck( $terms, 'term_id' ) );
-		echo '<div class="wdg-fcs-category-paths" data-product="' . esc_attr( (string) $post->ID ) . '" data-replaces-legacy="' . ( 'product_cat' === $tax ? '1' : '0' ) . '">';
+		if ( ! empty( $terms ) ) {
+			WDG_FCS_Parent_Search::prime_lineages( wp_list_pluck( $terms, 'term_id' ) );
+		}
+		$tax_obj        = get_taxonomy( $tax );
+		$can_edit_terms = $tax_obj && current_user_can( $tax_obj->cap->edit_terms );
+
+		echo '<div class="wdg-fcs-category-paths" data-product="' . esc_attr( (string) $post->ID ) . '">';
 		echo '<p class="description">' . esc_html__( 'Saved assignments. Use Product Categories to add or remove categories, then save the product to refresh this table.', 'wdg-fast-category-search' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'Category links open in a new tab so your unsaved product changes stay here.', 'wdg-fast-category-search' ) . '</p>';
 		echo '<p class="wdg-fcs-paths-pending" role="status" hidden>' . esc_html__( 'Category changes are pending. This table still shows the saved assignments until you save the product.', 'wdg-fast-category-search' ) . '</p>';
@@ -185,18 +229,31 @@ final class WDG_FCS_Product_Metabox {
 		} else {
 			echo '<table class="widefat striped wdg-fcs-paths-table"><thead><tr><th scope="col">' . esc_html__( 'Category path', 'wdg-fast-category-search' ) . '</th><th scope="col">' . esc_html__( 'Assigned category', 'wdg-fast-category-search' ) . '</th></tr></thead><tbody>';
 			foreach ( $terms as $term ) {
-				$path = WDG_FCS_Parent_Search::get_lineage( (int) $term->term_id );
-				$complete = (bool) $path;
+				$decoded_name = self::decode_term_name( $term->name );
+				$path         = WDG_FCS_Parent_Search::get_lineage( (int) $term->term_id );
+				$complete     = (bool) $path;
 				if ( ! $path ) {
-					$path = array( array( 'id' => (int) $term->term_id, 'name' => $term->name ) );
+					$path = array(
+						array(
+							'id'   => (int) $term->term_id,
+							'name' => $decoded_name,
+						),
+					);
 				}
 				echo '<tr><td><ol class="wdg-fcs-path-segments">';
 				foreach ( $path as $segment ) {
-					$id = (int) $segment['id'];
+					$id   = (int) $segment['id'];
 					$name = (string) $segment['name'];
 					echo '<li>';
-					if ( current_user_can( 'edit_term', $id ) ) {
-						$url = add_query_arg( array( 'taxonomy' => $tax, 'tag_ID' => $id, 'post_type' => 'product' ), admin_url( 'term.php' ) );
+					if ( $can_edit_terms ) {
+						$url = add_query_arg(
+							array(
+								'taxonomy'  => $tax,
+								'tag_ID'    => $id,
+								'post_type' => 'product',
+							),
+							admin_url( 'term.php' )
+						);
 						/* translators: %s: category name. */
 						$label = sprintf( __( 'Edit category: %s (opens in a new tab)', 'wdg-fast-category-search' ), $name );
 						echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $label ) . '">' . esc_html( $name ) . '</a>';
@@ -209,40 +266,55 @@ final class WDG_FCS_Product_Metabox {
 				if ( ! $complete ) {
 					echo '<span class="description">' . esc_html__( 'Full path unavailable.', 'wdg-fast-category-search' ) . '</span>';
 				}
-				echo '</td><td><strong>' . esc_html( (string) $term->name ) . '</strong><br><span class="description">#' . esc_html( (string) $term->term_id ) . '</span></td></tr>';
+				echo '</td><td><strong>' . esc_html( $decoded_name ) . '</strong><br><span class="description">#' . esc_html( (string) $term->term_id ) . '</span></td></tr>';
 			}
 			echo '</tbody></table>';
 		}
 		echo '</div>';
-		// Keep the legacy box if permission or loading prevented the replacement.
-		if ( 'product_cat' === $tax ) {
-			foreach ( array( 'normal', 'advanced', 'side' ) as $context ) {
-				remove_meta_box( 'gwtec_category_paths', 'product', $context );
-			}
-		}
 	}
 
-	/** Ignore a stale full-list control only on an authorized, valid delta form. */
+	/**
+	 * Ignore a stale full-list control only on an authorized, valid delta form.
+	 */
 	public static function protect_delta_request() {
-		$product_id = isset( $_POST['post_ID'] ) ? absint( $_POST['post_ID'] ) : 0;
-		$nonce = isset( $_POST['wdg_fcs_product_categories_nonce'] ) && is_string( $_POST['wdg_fcs_product_categories_nonce'] )
-			? sanitize_text_field( wp_unslash( $_POST['wdg_fcs_product_categories_nonce'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checking nonce presence prior to verifying it immediately below.
+		if ( empty( $_POST['wdg_fcs_product_categories_nonce'] ) || ! is_string( $_POST['wdg_fcs_product_categories_nonce'] ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Reading nonce value to verify it immediately below.
+		$nonce = sanitize_text_field( wp_unslash( $_POST['wdg_fcs_product_categories_nonce'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Product ID is required to construct the product-bound nonce action verified immediately below.
+		$product_id = isset( $_POST['post_ID'] ) ? absint( wp_unslash( $_POST['post_ID'] ) ) : 0;
+		if ( ! $product_id || ! wp_verify_nonce( $nonce, 'wdg_fcs_product_categories_' . $product_id ) ) {
+			return;
+		}
+		if ( ! self::is_allowed( $product_id ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strictly validated by parse_changes() into positive integers.
 		$changes = isset( $_POST['wdg_fcs_category_changes'] ) ? wp_unslash( $_POST['wdg_fcs_category_changes'] ) : null;
-		if ( $product_id && 'product' === get_post_type( $product_id ) && self::is_allowed( $product_id )
-			&& wp_verify_nonce( $nonce, 'wdg_fcs_product_categories_' . $product_id ) && false !== self::parse_changes( $changes ) ) {
-			$tax = wdg_fcs_get_taxonomy();
-			if ( isset( $_POST['tax_input'] ) && is_array( $_POST['tax_input'] ) ) {
-				unset( $_POST['tax_input'][ $tax ] );
-			}
-			if ( isset( $_REQUEST['tax_input'] ) && is_array( $_REQUEST['tax_input'] ) ) {
-				unset( $_REQUEST['tax_input'][ $tax ] );
-			}
+		if ( false === self::parse_changes( $changes ) ) {
+			return;
+		}
+		$tax = wdg_fcs_get_taxonomy();
+		if ( isset( $_POST['tax_input'] ) && is_array( $_POST['tax_input'] ) ) {
+			unset( $_POST['tax_input'][ $tax ] );
+		}
+		if ( isset( $_REQUEST['tax_input'] ) && is_array( $_REQUEST['tax_input'] ) ) {
+			unset( $_REQUEST['tax_input'][ $tax ] );
 		}
 	}
 
-	/** Display a user/product-bound error after WordPress redirects from a save. */
+	/**
+	 * Display a user/product-bound error after WordPress redirects from a save.
+	 */
 	public static function save_notice() {
-		$product_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'post' !== $screen->base || 'product' !== $screen->post_type ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check of product ID from redirect URL to show user-scoped transient notice.
+		$product_id = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
 		if ( ! $product_id || ! self::is_allowed( $product_id ) ) {
 			return;
 		}
@@ -253,10 +325,13 @@ final class WDG_FCS_Product_Metabox {
 		}
 	}
 
-	/** Record an actionable error without exposing database details. */
+	/**
+	 * Record an actionable error without exposing database details.
+	 *
+	 * @param int $product_id Product post ID.
+	 */
 	private static function save_error( $product_id ) {
 		set_transient( 'wdg_fcs_save_error_' . get_current_user_id() . '_' . $product_id, true, 5 * MINUTE_IN_SECONDS );
-		return new WP_Error( 'wdg_fcs_save_failed', __( 'Category changes could not be saved. Please reload this product and check its categories before retrying.', 'wdg-fast-category-search' ) );
 	}
 
 	/**
@@ -289,6 +364,7 @@ final class WDG_FCS_Product_Metabox {
 				'i18n'  => array(
 					'searching'      => __( 'Searching…', 'wdg-fast-category-search' ),
 					'failed'         => __( 'Search failed. Please reload the page and try again.', 'wdg-fast-category-search' ),
+					'aborted'        => __( 'Search was cancelled or timed out. Your current selection remains unchanged.', 'wdg-fast-category-search' ),
 					'selectedNotice' => __( 'Selected. Click Update to save this change.', 'wdg-fast-category-search' ),
 				),
 			)
@@ -305,8 +381,10 @@ final class WDG_FCS_Product_Metabox {
 			return;
 		}
 
-		$tax   = wdg_fcs_get_taxonomy();
-		$terms = wp_get_object_terms(
+		$tax = wdg_fcs_get_taxonomy();
+		global $wpdb;
+		$wpdb->last_error = '';
+		$terms            = wp_get_object_terms(
 			$post->ID,
 			$tax,
 			array(
@@ -314,6 +392,10 @@ final class WDG_FCS_Product_Metabox {
 				'update_term_meta_cache' => false,
 			)
 		);
+		$terms_loaded     = ! is_wp_error( $terms ) && is_array( $terms ) && empty( $wpdb->last_error );
+		if ( $terms_loaded && ! empty( $terms ) ) {
+			WDG_FCS_Parent_Search::prime_lineages( wp_list_pluck( $terms, 'term_id' ) );
+		}
 
 		echo '<div class="wdg-fcs-product-picker" data-product="' . esc_attr( (string) $post->ID ) . '">';
 		wp_nonce_field( 'wdg_fcs_product_categories_' . $post->ID, 'wdg_fcs_product_categories_nonce' );
@@ -321,10 +403,10 @@ final class WDG_FCS_Product_Metabox {
 		echo '<p class="description">' . esc_html__( 'Showing assigned categories only. Changes are saved when you click Update.', 'wdg-fast-category-search' ) . '</p>';
 		echo '<div class="wdg-fcs-product-assigned">';
 
-		if ( ! is_wp_error( $terms ) ) {
+		if ( $terms_loaded ) {
 			foreach ( $terms as $term ) {
 				$path  = WDG_FCS_Parent_Search::get_lineage( (int) $term->term_id );
-				$label = $path ? WDG_FCS_Parent_Search::format_path_label( $path ) : $term->name;
+				$label = $path ? WDG_FCS_Parent_Search::format_path_label( $path ) : self::decode_term_name( $term->name );
 				echo '<label class="wdg-fcs-product-choice">';
 				echo '<input type="checkbox" data-id="' . esc_attr( (string) $term->term_id ) . '" checked="checked" /> ';
 				echo '<span>' . esc_html( $label . ' [#' . $term->term_id . ']' ) . '</span>';
@@ -420,50 +502,87 @@ final class WDG_FCS_Product_Metabox {
 		$raw_changes = isset( $_POST['wdg_fcs_category_changes'] ) ? wp_unslash( $_POST['wdg_fcs_category_changes'] ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strictly validated by parse_changes() into positive integers.
 		$delta       = self::parse_changes( $raw_changes );
 		if ( false === $delta ) {
-			return self::save_error( $product_id );
+			self::save_error( $product_id );
+			return;
 		}
 
 		$tax = wdg_fcs_get_taxonomy();
-		foreach ( array_merge( $delta['add'], $delta['remove'] ) as $term_id ) {
+		foreach ( $delta['add'] as $term_id ) {
 			$term = get_term( $term_id, $tax );
 			if ( ! $term || is_wp_error( $term ) ) {
-				return self::save_error( $product_id );
+				self::save_error( $product_id );
+				return;
 			}
 		}
 
+		// Ignore removals for terms that no longer exist globally instead of aborting valid additions.
+		$valid_removes = array();
+		foreach ( $delta['remove'] as $term_id ) {
+			$term = get_term( $term_id, $tax );
+			if ( is_wp_error( $term ) ) {
+				self::save_error( $product_id );
+				return;
+			}
+			if ( $term ) {
+				$valid_removes[] = $term_id;
+			}
+		}
+		$delta['remove'] = $valid_removes;
+
 		if ( empty( $delta['add'] ) && empty( $delta['remove'] ) ) {
+			delete_transient( 'wdg_fcs_save_error_' . get_current_user_id() . '_' . $product_id );
 			return;
 		}
 		global $wpdb;
 		$wpdb->last_error = '';
-		$before = wp_get_object_terms( $product_id, $tax, array( 'fields' => 'ids', 'cache_results' => false ) );
+		$before           = wp_get_object_terms(
+			$product_id,
+			$tax,
+			array(
+				'fields'        => 'ids',
+				'cache_results' => false,
+			)
+		);
 		if ( is_wp_error( $before ) || ! is_array( $before ) || ! empty( $wpdb->last_error ) ) {
-			return self::save_error( $product_id );
+			self::save_error( $product_id );
+			return;
 		}
 		$before = array_map( 'intval', $before );
 		$failed = false;
 		if ( ! empty( $delta['add'] ) ) {
-			$added = wp_add_object_terms( $product_id, $delta['add'], $tax );
+			$added  = wp_add_object_terms( $product_id, $delta['add'], $tax );
 			$failed = is_wp_error( $added );
 		}
 		if ( ! $failed && ! empty( $delta['remove'] ) ) {
 			$removed = wp_remove_object_terms( $product_id, $delta['remove'], $tax );
-			$failed = is_wp_error( $removed );
+			$failed  = is_wp_error( $removed );
 		}
 		$wpdb->last_error = '';
-		$after = wp_get_object_terms( $product_id, $tax, array( 'fields' => 'ids', 'cache_results' => false ) );
-		$after_known = is_array( $after ) && empty( $wpdb->last_error );
-		$failed = $failed || ! $after_known;
+		$after            = wp_get_object_terms(
+			$product_id,
+			$tax,
+			array(
+				'fields'        => 'ids',
+				'cache_results' => false,
+			)
+		);
+		$after_known      = is_array( $after ) && empty( $wpdb->last_error );
+		$failed           = $failed || ! $after_known;
 		if ( $after_known ) {
-			$after = array_map( 'intval', $after );
-			$failed = $failed || array_diff( $delta['add'], $after ) || array_intersect( $delta['remove'], $after );
+			$after               = array_map( 'intval', $after );
+			$remaining_removed   = array_values( array_intersect( $delta['remove'], $after ) );
+			$default_product_cat = ( 'product_cat' === $tax ) ? (int) get_option( 'default_product_cat', 0 ) : 0;
+			if ( $default_product_cat > 0 && array( $default_product_cat ) === array_values( $after ) ) {
+				$remaining_removed = array_values( array_diff( $remaining_removed, array( $default_product_cat ) ) );
+			}
+			$failed = $failed || ! empty( array_diff( $delta['add'], $after ) ) || ! empty( $remaining_removed );
 		}
 		if ( $failed ) {
 			// Compensate only touched assignments, preserving unrelated concurrent edits.
 			if ( $after_known ) {
 				$touched = array_merge( $delta['add'], $delta['remove'] );
 				$restore = array_values( array_diff( array_intersect( $before, $touched ), $after ) );
-				$undo = array_values( array_diff( array_intersect( $after, $touched ), $before ) );
+				$undo    = array_values( array_diff( array_intersect( $after, $touched ), $before ) );
 				if ( $restore ) {
 					wp_add_object_terms( $product_id, $restore, $tax );
 				}
@@ -471,7 +590,8 @@ final class WDG_FCS_Product_Metabox {
 					wp_remove_object_terms( $product_id, $undo, $tax );
 				}
 			}
-			return self::save_error( $product_id );
+			self::save_error( $product_id );
+			return;
 		}
 		delete_transient( 'wdg_fcs_save_error_' . get_current_user_id() . '_' . $product_id );
 	}

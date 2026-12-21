@@ -17,18 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class WDG_FCS_Parent_Search {
 
 	/**
-	 * In-memory map of term_id => array{name:string,parent:int} for O(depth) path resolution.
+	 * In-memory map of term_id => array{name:string,parent:int}|null for O(depth) path resolution.
 	 *
-	 * @var array<int,array{name:string,parent:int}>|null
+	 * @var array<int,array{name:string,parent:int}|null>|null
 	 */
 	private static $tree_map = null;
-
-	/**
-	 * In-memory fallback term cache when map isn't loaded.
-	 *
-	 * @var array<int,WP_Term|null>
-	 */
-	private static $rows = array();
 
 	/**
 	 * Register WordPress admin and AJAX hooks.
@@ -49,12 +42,10 @@ final class WDG_FCS_Parent_Search {
 	}
 
 	/**
-	 * Clear cached lineage map.
+	 * Clear in-memory lineage map.
 	 */
 	public static function invalidate_cache() {
 		self::$tree_map = null;
-		self::$rows     = array();
-		delete_transient( WDG_FCS_CACHE_KEY );
 	}
 
 	/**
@@ -179,16 +170,22 @@ final class WDG_FCS_Parent_Search {
 			foreach ( array_chunk( $need, 200 ) as $chunk ) {
 				$marks  = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
 				$params = array_merge( array( $tax ), $chunk );
+				$wpdb->last_error = '';
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 				$rows = $wpdb->get_results(
 					$wpdb->prepare(
+						// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- SQL structure uses internal identifiers and generated placeholders only; all data values are supplied to prepare().
 						"SELECT t.term_id, t.name, tt.parent
 						 FROM {$wpdb->terms} t
 						 INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
 						 WHERE tt.taxonomy = %s AND t.term_id IN ({$marks})",
+						 // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$params
 					)
 				);
+				if ( ! empty( $wpdb->last_error ) || ! is_array( $rows ) ) {
+					return;
+				}
 				foreach ( $chunk as $cid ) {
 					self::$tree_map[ $cid ] = null;
 				}
@@ -216,8 +213,11 @@ final class WDG_FCS_Parent_Search {
 	 */
 	public static function get_lineage( $term_id ) {
 		$id = absint( $term_id );
-		if ( null === self::$tree_map || ! array_key_exists( $id, self::$tree_map ) ) {
-			self::prime_lineages( array( $id ) );
+		if ( $id <= 0 ) {
+			return false;
+		}
+		if ( null === self::$tree_map ) {
+			self::$tree_map = array();
 		}
 		$seen = array();
 		$path = array();
@@ -244,21 +244,6 @@ final class WDG_FCS_Parent_Search {
 		}
 
 		return $id > 0 ? false : array_reverse( $path );
-	}
-
-	/**
-	 * Cached fallback get_term() lookup.
-	 *
-	 * @param int $term_id Term ID.
-	 * @return WP_Term|null
-	 */
-	private static function get_term_row( $term_id ) {
-		$id = absint( $term_id );
-		if ( ! array_key_exists( $id, self::$rows ) ) {
-			$term              = get_term( $id, wdg_fcs_get_taxonomy() );
-			self::$rows[ $id ] = ( ! $term || is_wp_error( $term ) ) ? null : $term;
-		}
-		return self::$rows[ $id ];
 	}
 
 	/**
@@ -323,20 +308,22 @@ final class WDG_FCS_Parent_Search {
 			}
 		}
 
+		$selected_label = $selected > 0 ? $label . ' [#' . $selected . ']' : $none_label;
+
 		$out  = '<span class="wdg-fcs-parent-picker" data-current="' . esc_attr( (string) $current ) . '" data-bulk="' . ( $is_bulk ? '1' : '0' ) . '">';
 		$out .= '<select name="' . esc_attr( (string) $args['name'] ) . '" id="' . esc_attr( $field_id ) . '" class="wdg-fcs-parent-value" aria-label="' . esc_attr__( 'Parent Category', 'wdg-fast-category-search' ) . '">';
 		$out .= '<option value="' . esc_attr( (string) $none ) . '"' . selected( $value, $none, false ) . '>' . esc_html( $none_label ) . '</option>';
 		if ( $selected > 0 ) {
-			$out .= '<option value="' . esc_attr( (string) $selected ) . '" selected="selected">' . esc_html( $label . ' [#' . $selected . ']' ) . '</option>';
+			$out .= '<option value="' . esc_attr( (string) $selected ) . '" selected="selected">' . esc_html( $selected_label ) . '</option>';
 		}
 		$out .= '</select>';
-		$out .= '<button type="button" class="button wdg-fcs-parent-browse" aria-expanded="false">' . esc_html( $label ) . ' ▾</button>';
+		$out .= '<button type="button" class="button wdg-fcs-parent-browse" aria-expanded="false">' . esc_html( $selected_label ) . ' ▾</button>';
 		$out .= '<span class="wdg-fcs-parent-search-row">';
-		$out .= '<input type="search" class="wdg-fcs-parent-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search parent category', 'wdg-fast-category-search' ) . '" autocomplete="off" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio > Headphones', 'wdg-fast-category-search' ) . '" />';
+		$out .= '<input type="search" class="wdg-fcs-parent-query" role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded="false" aria-label="' . esc_attr__( 'Search parent category', 'wdg-fast-category-search' ) . '" autocomplete="off" placeholder="' . esc_attr__( 'Name, #ID, or Electronics > Audio > Headphones', 'wdg-fast-category-search' ) . '" />';
 		$out .= '<button type="button" class="button wdg-fcs-parent-search">' . esc_html__( 'Search', 'wdg-fast-category-search' ) . '</button>';
 		$out .= '</span>';
 		$out .= '<span class="wdg-fcs-parent-message" role="status" aria-live="polite">' . esc_html__( 'Current selection stays intact until you explicitly choose another category.', 'wdg-fast-category-search' ) . '</span>';
-		$out .= '<span class="wdg-fcs-parent-results" role="listbox"></span>';
+		$out .= '<span class="wdg-fcs-parent-results" role="grid" aria-label="' . esc_attr__( 'Category search results', 'wdg-fast-category-search' ) . '"></span>';
 		$out .= '<button type="button" class="button wdg-fcs-parent-more" hidden>' . esc_html__( 'Load more matches', 'wdg-fast-category-search' ) . '</button>';
 		$out .= '<noscript>' . esc_html__( 'Enable JavaScript to search categories. Existing parent assignments remain preserved.', 'wdg-fast-category-search' ) . '</noscript>';
 		$out .= '</span>';
@@ -437,7 +424,90 @@ final class WDG_FCS_Parent_Search {
 	}
 
 	/**
-	 * Search categories by name, #ID, or ordered path fragments with pagination.
+	 * Return multibyte-safe string length.
+	 *
+	 * @param string $value Input string.
+	 * @return int
+	 */
+	private static function str_len( $value ) {
+		return function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
+	}
+
+	/**
+	 * Match ordered ancestor query fragments strictly against ancestor segments (excluding the leaf).
+	 *
+	 * @param array<int,array{id:int,name:string,parent:int}> $ancestor_rows  Ancestor lineage segments.
+	 * @param string[]                                        $ancestor_parts Ordered query fragments.
+	 * @return bool
+	 */
+	private static function matches_ancestors( $ancestor_rows, $ancestor_parts ) {
+		if ( empty( $ancestor_parts ) ) {
+			return true;
+		}
+		$seg_count = count( $ancestor_rows );
+		if ( $seg_count < count( $ancestor_parts ) ) {
+			return false;
+		}
+		$seg_idx = 0;
+		foreach ( $ancestor_parts as $fragment ) {
+			$matched = false;
+			while ( $seg_idx < $seg_count ) {
+				$seg_name = (string) $ancestor_rows[ $seg_idx ]['name'];
+				++$seg_idx;
+				$at = function_exists( 'mb_stripos' )
+					? mb_stripos( $seg_name, $fragment, 0, 'UTF-8' )
+					: stripos( $seg_name, $fragment );
+				if ( false !== $at ) {
+					$matched = true;
+					break;
+				}
+			}
+			if ( ! $matched ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Build a single formatted search result if the term passes blocked and ancestor filters.
+	 *
+	 * @param int      $term_id        Candidate term ID.
+	 * @param int[]    $blocked        Excluded term IDs.
+	 * @param string[] $ancestor_parts Ordered ancestor query fragments.
+	 * @return array{id:int,text:string}|null
+	 */
+	private static function build_search_match( $term_id, $blocked, $ancestor_parts ) {
+		$rows = self::get_lineage( $term_id );
+		if ( ! $rows ) {
+			return null;
+		}
+		if ( ! empty( $blocked ) ) {
+			$ids = array_map(
+				static function ( $row ) {
+					return (int) $row['id'];
+				},
+				$rows
+			);
+			if ( array_intersect( $blocked, $ids ) ) {
+				return null;
+			}
+		}
+		if ( ! empty( $ancestor_parts ) ) {
+			$ancestor_rows = array_slice( $rows, 0, -1 );
+			if ( ! self::matches_ancestors( $ancestor_rows, $ancestor_parts ) ) {
+				return null;
+			}
+		}
+
+		return array(
+			'id'   => $term_id,
+			'text' => self::format_path_label( $rows ) . ' [#' . $term_id . ']',
+		);
+	}
+
+	/**
+	 * Search categories by name, #ID, numeric ID/name, or ordered path fragments with bounded pagination.
 	 *
 	 * @param string $text    Search query.
 	 * @param int    $offset  Pagination offset.
@@ -448,14 +518,15 @@ final class WDG_FCS_Parent_Search {
 		$text   = trim( $text );
 		$offset = max( 0, min( 100000, (int) $offset ) );
 
-		if ( strlen( $text ) > 250 ) {
+		if ( self::str_len( $text ) > 250 ) {
 			return new WP_Error( 'length', __( 'Please shorten your search query to 250 characters or fewer.', 'wdg-fast-category-search' ) );
 		}
 
-		$parts  = self::parse_search_parts( $text );
-		$needle = $parts ? (string) end( $parts ) : '';
+		$parts          = self::parse_search_parts( $text );
+		$needle         = $parts ? (string) end( $parts ) : '';
+		$ancestor_parts = count( $parts ) > 1 ? array_slice( $parts, 0, -1 ) : array();
 
-		if ( strlen( $needle ) < 2 && ! preg_match( '/^#?\d+$/', $needle ) ) {
+		if ( self::str_len( $needle ) < 2 && ! preg_match( '/^#?\d+$/', $needle ) ) {
 			return array(
 				'results' => array(),
 				'next'    => null,
@@ -463,87 +534,130 @@ final class WDG_FCS_Parent_Search {
 			);
 		}
 
-		$args = array(
+		$base_args = array(
 			'taxonomy'               => wdg_fcs_get_taxonomy(),
 			'hide_empty'             => false,
 			'hierarchical'           => false,
-			'number'                 => 101,
-			'offset'                 => $offset,
 			'orderby'                => 'term_id',
 			'order'                  => 'ASC',
 			'update_term_meta_cache' => false,
 		);
 
-		if ( preg_match( '/^#?(\d+)$/', $needle, $matches ) ) {
-			$args['include'] = array( (int) $matches[1] );
-			$args['offset']  = 0;
-		} else {
-			$args['search'] = $needle;
-		}
+		$results = array();
 
-		$terms = self::paged_terms( $args );
-		if ( is_wp_error( $terms ) ) {
-			return $terms;
-		}
-
-		$results    = array();
-		$scanned    = 0;
-		$candidates = array_slice( $terms, 0, 100 );
-		self::prime_lineages(
-			array_map(
-				static function ( $t ) {
-					return (int) $t->term_id;
-				},
-				$candidates
-			)
-		);
-
-		foreach ( $candidates as $term ) {
-			++$scanned;
-			$rows = self::get_lineage( (int) $term->term_id );
-			if ( ! $rows ) {
-				continue;
+		// Explicit #123 performs an ID-only lookup.
+		if ( preg_match( '/^#(\d+)$/', $needle, $id_matches ) ) {
+			$explicit_id = (int) $id_matches[1];
+			if ( $explicit_id > 0 && 0 === $offset ) {
+				$id_args            = $base_args;
+				$id_args['include'] = array( $explicit_id );
+				$id_args['number']  = 1;
+				$id_args['offset']  = 0;
+				$id_terms           = self::paged_terms( $id_args );
+				if ( is_wp_error( $id_terms ) ) {
+					return $id_terms;
+				}
+				if ( ! empty( $id_terms ) ) {
+					self::prime_lineages( array( $explicit_id ) );
+					$match = self::build_search_match( $explicit_id, $blocked, $ancestor_parts );
+					if ( null !== $match ) {
+						$results[] = $match;
+					}
+				}
 			}
-			$ids = array_map(
-				static function ( $row ) {
-					return (int) $row['id'];
-				},
-				$rows
+
+			return array(
+				'results' => $results,
+				'next'    => null,
+				'message' => ! empty( $results )
+					? __( 'Select a match; changes are saved only when you click Update.', 'wdg-fast-category-search' )
+					: __( 'No matching categories found in this range.', 'wdg-fast-category-search' ),
 			);
-			if ( ! empty( $blocked ) && array_intersect( $blocked, $ids ) ) {
-				continue;
+		}
+
+		// Bare digits match BOTH exact term ID (prepended on page 1) and category name/slug search.
+		$exact_id = 0;
+		if ( preg_match( '/^(\d+)$/', $needle, $bare_matches ) ) {
+			$exact_id = (int) $bare_matches[1];
+			if ( $exact_id > 0 && 0 === $offset ) {
+				$id_args            = $base_args;
+				$id_args['include'] = array( $exact_id );
+				$id_args['number']  = 1;
+				$id_args['offset']  = 0;
+				$id_terms           = self::paged_terms( $id_args );
+				if ( is_wp_error( $id_terms ) ) {
+					return $id_terms;
+				}
+				if ( ! empty( $id_terms ) ) {
+					self::prime_lineages( array( $exact_id ) );
+					$match = self::build_search_match( $exact_id, $blocked, $ancestor_parts );
+					if ( null !== $match ) {
+						$results[] = $match;
+					}
+				}
+			}
+		}
+
+		$search_args           = $base_args;
+		$search_args['search'] = $needle;
+		$batch_size            = 100;
+		$max_batches           = 10;
+		$limit                 = 20;
+		$current_offset        = $offset;
+		$has_more              = false;
+
+		for ( $batch = 0; $batch < $max_batches && count( $results ) < $limit; $batch++ ) {
+			$search_args['offset'] = $current_offset;
+			$search_args['number'] = $batch_size + 1;
+
+			$terms = self::paged_terms( $search_args );
+			if ( is_wp_error( $terms ) ) {
+				return $terms;
 			}
 
-			$path = self::format_path_label( $rows );
-			$pos  = 0;
-			$ok   = true;
+			$batch_has_more = count( $terms ) > $batch_size;
+			$candidates     = array_slice( $terms, 0, $batch_size );
+			if ( empty( $candidates ) ) {
+				$has_more = false;
+				break;
+			}
 
-			foreach ( array_slice( $parts, 0, -1 ) as $fragment ) {
-				$at = function_exists( 'mb_stripos' )
-					? mb_stripos( $path, $fragment, $pos, 'UTF-8' )
-					: stripos( $path, $fragment, $pos );
-				if ( false === $at ) {
-					$ok = false;
+			self::prime_lineages(
+				array_map(
+					static function ( $t ) {
+						return (int) $t->term_id;
+					},
+					$candidates
+				)
+			);
+
+			$scanned = 0;
+			foreach ( $candidates as $term ) {
+				++$scanned;
+				$tid = (int) $term->term_id;
+				if ( $exact_id > 0 && $tid === $exact_id ) {
+					continue;
+				}
+				$match = self::build_search_match( $tid, $blocked, $ancestor_parts );
+				if ( null === $match ) {
+					continue;
+				}
+				$results[] = $match;
+				if ( count( $results ) >= $limit ) {
 					break;
 				}
-				$pos = $at + ( function_exists( 'mb_strlen' ) ? mb_strlen( $fragment, 'UTF-8' ) : strlen( $fragment ) );
-			}
-			if ( ! $ok ) {
-				continue;
 			}
 
-			$results[] = array(
-				'id'   => (int) $term->term_id,
-				'text' => $path . ' [#' . $term->term_id . ']',
-			);
-			if ( count( $results ) >= 20 ) {
+			$current_offset += $scanned;
+			$has_more        = $batch_has_more || ( $scanned < count( $candidates ) );
+			if ( ! $has_more || $current_offset >= 100000 ) {
 				break;
 			}
 		}
 
 		return array(
 			'results' => $results,
-			'next'    => count( $terms ) > $scanned ? $offset + $scanned : null,
+			'next'    => ( $has_more && $current_offset < 100000 ) ? $current_offset : null,
 			'message' => ! empty( $results )
 				? __( 'Select a match; changes are saved only when you click Update.', 'wdg-fast-category-search' )
 				: __( 'No matching categories found in this range.', 'wdg-fast-category-search' ),
@@ -673,10 +787,9 @@ final class WDG_FCS_Parent_Search {
 
 		$raw_exclude = isset( $_POST['exclude'] ) ? (array) wp_unslash( $_POST['exclude'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Mapped through absint immediately below.
 		$blocked     = array_values( array_filter( array_map( 'absint', array_slice( $raw_exclude, 0, 250 ) ) ) );
-		$action      = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
 		$offset      = isset( $_POST['offset'] ) ? absint( wp_unslash( $_POST['offset'] ) ) : 0;
 
-		if ( 'wdg_fcs_parent_browse' === $action ) {
+		if ( 'wp_ajax_wdg_fcs_parent_browse' === current_action() ) {
 			$anchor   = isset( $_POST['anchor'] ) ? absint( wp_unslash( $_POST['anchor'] ) ) : 0;
 			$children = ! empty( $_POST['children'] );
 			$result   = self::browse( $anchor, $children, $offset, $blocked );

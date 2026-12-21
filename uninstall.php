@@ -11,4 +11,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-delete_transient( 'wdg_fcs_lineage_map_v1' );
+// This plugin stores no persistent options or custom database tables.

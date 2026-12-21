@@ -1,6 +1,8 @@
 <?php
 /**
- * Discoverability page for editor features; no separate settings are needed.
+ * Discoverability page under Tools for editor features; no separate settings are needed.
+ *
+ * Copyright (C) 2026 Marc Geppert (Webdesign Geppert)
  *
  * @package WdgFastCategorySearch
  */

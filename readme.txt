@@ -4,11 +4,11 @@ Tags: woocommerce, categories, performance, admin, search
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Replace slow WooCommerce category dropdowns and product category checklists with fast AJAX full-path search — and stop Yoast SEO category bloat.
+Search WooCommerce category names, IDs, and paths quickly when editing categories and assigning products.
 
 == Description ==
 
@@ -20,7 +20,7 @@ On WooCommerce stores with 500 to 25,000+ product categories, editing a category
 * **Fast Product Category Metabox (Classic Editor):** Displays only the categories currently assigned to a product (with full readable paths) and lets you add or remove categories via paginated AJAX search. Only explicit add/remove deltas are saved on Update — unseen categories are never wiped.
 * **Yoast SEO Primary Term Preload Fix:** Scopes `WPSEO_Primary_Term_Admin::map_taxonomies_for_js()` strictly to categories assigned to the current product instead of loading thousands of terms into page HTML.
 * **Term Management Tools Compatible:** Automatically optimizes the bulk "Set Parent" dropdown when Term Management Tools is active.
-* **Zero Database Bloat & HPOS Ready:** Stores zero custom tables or options, uses a short-lived transient lineage map for instant path resolution, and declares full WooCommerce High-Performance Order Storage (HPOS) compatibility.
+* **Zero Database Bloat & HPOS Ready:** Stores zero custom tables or options, resolves category lineages on demand via lightweight batched queries, and declares full WooCommerce High-Performance Order Storage (HPOS) compatibility.
 * **Bilingual (English & German):** Ships with complete English and formal German (`Sie`) translations out of the box.
 
 Developed by Marc Geppert at [Webdesign Geppert](https://webdesign-geppert.de/).
@@ -44,6 +44,17 @@ Yes. Use the `wdg_fcs_taxonomy` filter to target another hierarchical taxonomy i
 
 == Changelog ==
 
+= 1.2.1 =
+* Prepare WordPress.org submission metadata, correct the contributor account, include the GPL license, and tidy release documentation. Preserve the 1.2.0 feature fixes.
+
+= 1.2.0 =
+* Eliminate N+1 SQL queries in both the product category picker and saved category-path metabox via upfront batched lineage priming and taxonomy-level capability checks.
+* Improve numeric and multi-segment path search: restrict ID-only lookup to `#ID`, match both exact ID and category name/slug for bare numbers, match ancestor fragments strictly against ancestor segments, and scan bounded SQL batches server-side for repeated leaf names.
+* Fix HTML entity double-escaping (`&amp;`) in product category names and fallback labels.
+* Harden category delta saving to ignore globally deleted removals, handle WooCommerce's automatic default category assignment cleanly, verify nonces and post types strictly, and expose the `wdg_fcs_remove_metabox_ids` filter for removing conflicting metaboxes.
+* Improve keyboard accessibility and performance: ARIA `grid` structure for subcategory navigation buttons, focus restoration on Escape, consistent browse-button labels, dedicated timeout/abort notices, and fast `MutationObserver` short-circuiting.
+* Load textdomain on `init` for WordPress 6.7+ compatibility and remove dead transient/fallback cache code.
+
 = 1.1.0 =
 * Add a Tools entry and a saved category-path table in product editing with direct links to category editors and clear pending-change notices.
 
@@ -54,7 +65,7 @@ Yes. Use the `wdg_fcs_taxonomy` filter to target another hierarchical taxonomy i
 * Stop category saves when assignment reads fail, report search database errors, synchronize the parent label after deletion, and dismiss focused search results with Escape.
 
 = 1.0.1 =
-* Fix stale keyboard selection, request cancellation, pagination, accessibility and category-save error handling; replace the known legacy picker cleanly.
+* Fix stale keyboard selection, request cancellation, pagination, accessibility and category-save error handling; replace conflicting category pickers cleanly.
 
 = 1.0.0 =
 * Initial public release by Marc Geppert (Webdesign Geppert).

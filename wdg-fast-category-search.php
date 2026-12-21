@@ -1,11 +1,10 @@
 <?php
 /**
  * Plugin Name:       Fast Category Search & Editor for WooCommerce
- * Plugin URI:        https://webdesign-geppert.de/plugins/wdg-fast-category-search/
+ * Plugin URI:        https://github.com/MarcGeppert/wdg-fast-category-search
  * Description:       Replaces full-tree WooCommerce category parent dropdowns and classic product category checklists with fast AJAX full-path search, and prevents Yoast SEO from preloading thousands of categories on product edit screens.
- * Version:           1.1.0
+ * Version:           1.2.1
  * Requires at least: 6.2
- * Tested up to:      7.1
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
  * Author:            Webdesign Geppert
@@ -24,11 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WDG_FCS_VERSION', '1.1.0' );
+define( 'WDG_FCS_VERSION', '1.2.1' );
 define( 'WDG_FCS_FILE', __FILE__ );
 define( 'WDG_FCS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WDG_FCS_URL', plugin_dir_url( __FILE__ ) );
-define( 'WDG_FCS_CACHE_KEY', 'wdg_fcs_lineage_map_v1' );
 
 // Declare WooCommerce High-Performance Order Storage (HPOS) compatibility.
 add_action(
@@ -55,17 +53,27 @@ function wdg_fcs_get_taxonomy() {
 }
 
 /**
- * Bootstrap the plugin once all plugins are loaded.
+ * Load plugin translations on init (WordPress 6.7+ JIT compatible).
  */
 add_action(
-	'plugins_loaded',
+	'init',
 	static function () {
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Register bundled translations on init for ZIP/GitHub installs; no remote translation dependency.
 		load_plugin_textdomain(
 			'wdg-fast-category-search',
 			false,
 			dirname( plugin_basename( __FILE__ ) ) . '/languages'
 		);
+	},
+	0
+);
 
+/**
+ * Bootstrap the plugin once all plugins are loaded.
+ */
+add_action(
+	'plugins_loaded',
+	static function () {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			add_action(
 				'admin_notices',
